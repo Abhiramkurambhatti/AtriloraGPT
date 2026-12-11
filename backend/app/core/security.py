@@ -84,6 +84,10 @@ ALLOWED_UPLOAD_EXTENSIONS = {
     ".py", ".js", ".ts", ".tsx", ".jsx", ".java", ".c", ".cpp", ".h", ".hpp",
     ".go", ".rs", ".rb", ".php", ".html", ".css", ".scss", ".sql", ".json",
     ".yaml", ".yml", ".toml", ".md", ".txt", ".sh", ".env.example", ".xml", ".csv",
+    ".png", ".jpg", ".jpeg", ".webp",
+    ".mp4", ".mov", ".webm",
+    ".mp3", ".wav", ".m4a", ".aac", ".ogg",
+    ".pdf", ".docx", ".xlsx", ".zip",
 }
 
 

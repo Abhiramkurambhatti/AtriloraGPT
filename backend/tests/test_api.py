@@ -348,6 +348,22 @@ def test_file_upload_security_rejects_disallowed_extension():
     assert ok_resp.json()["filename"] == "app.py"
     assert "print('hello')" in ok_resp.json()["extracted_text"]
 
+    img_resp = client.post(
+        "/api/files/upload",
+        headers=headers,
+        files={"file": ("photo.png", b"\x89PNG\r\n\x1a\nfake", "image/png")},
+    )
+    assert img_resp.status_code == 200
+    assert "[Attached image: photo.png" in img_resp.json()["extracted_text"]
+
+    vid_resp = client.post(
+        "/api/files/upload",
+        headers=headers,
+        files={"file": ("clip.mp4", b"\x00\x00\x00\x18ftypmp42", "video/mp4")},
+    )
+    assert vid_resp.status_code == 200
+    assert "[Attached video: clip.mp4" in vid_resp.json()["extracted_text"]
+
 
 def test_models_endpoint():
     resp = client.get("/api/models")

@@ -403,6 +403,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept=".png,.jpg,.jpeg,.webp,.mp4,.mov,.webm,.mp3,.wav,.m4a,.aac,.ogg,.pdf,.docx,.txt,.md,.csv,.xlsx,.zip,.py,.js,.ts,.tsx,.jsx,.java,.c,.cpp,.go,.rs,.html,.css,.sql,.json"
                   className="hidden"
                   onChange={handleFileChange}
                 />
@@ -410,7 +411,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  title="Attach code or text file"
+                  title="Attach images, videos, audio, documents, or code"
                   className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                 >
                   <Paperclip className="w-4 h-4" />
