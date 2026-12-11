@@ -115,28 +115,49 @@ export function App() {
     }
   }, []);
 
-  const loadWorkspaceData = useCallback(async () => {
-    try {
-      const [me, userSettings, modelList, dashData] = await Promise.all([
-        api.getMe(),
+  const loadWorkspaceData = useCallback(
+    async (knownUser?: User) => {
+      const token = localStorage.getItem('atrilora_token');
+      if (!token && !knownUser) {
+        setUser(null);
+        return false;
+      }
+
+      let me = knownUser;
+      if (!me) {
+        try {
+          me = await api.getMe();
+          setUser(me);
+        } catch {
+          setToken(null);
+          setUser(null);
+          return false;
+        }
+      }
+
+      const [settingsRes, modelsRes, dashRes] = await Promise.allSettled([
         api.getSettings(),
         api.listModels(),
         api.getDashboard(),
       ]);
-      setUser(me);
-      setSettings(userSettings);
-      setTheme(userSettings.theme === 'light' ? 'light' : 'dark');
-      setSelectedModel(userSettings.default_model || 'openrouter/free');
-      setDashboard(dashData);
-      if (modelList.length > 0) setModels(modelList);
+
+      if (settingsRes.status === 'fulfilled') {
+        const userSettings = settingsRes.value;
+        setSettings(userSettings);
+        setTheme(userSettings.theme === 'light' ? 'light' : 'dark');
+        setSelectedModel(userSettings.default_model || 'openrouter/free');
+      }
+      if (modelsRes.status === 'fulfilled' && modelsRes.value.length > 0) {
+        setModels(modelsRes.value);
+      }
+      if (dashRes.status === 'fulfilled') {
+        setDashboard(dashRes.value);
+      }
       await loadConversations();
       return true;
-    } catch {
-      setToken(null);
-      setUser(null);
-      return false;
-    }
-  }, [loadConversations]);
+    },
+    [loadConversations]
+  );
 
   useEffect(() => {
     (async () => {
@@ -337,7 +358,7 @@ export function App() {
         onAuthSuccess={async (u) => {
           setUser(u);
           setMode('dashboard');
-          await loadWorkspaceData();
+          await loadWorkspaceData(u);
         }}
       />
     );
