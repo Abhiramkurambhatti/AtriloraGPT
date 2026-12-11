@@ -15,13 +15,64 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+    remember_me: bool = False
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(..., min_length=10)
+    remember_me: bool = True
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=10)
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=10)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=6, max_length=128)
+
+
+class UserProfileResponse(BaseModel):
+    full_name: str
+    avatar_url: Optional[str] = None
+    bio: str = ""
+    preferred_language: str = "en"
+    preferred_model: str = "openrouter/free"
+    response_style: str = "balanced"
+
+    model_config = {"from_attributes": True}
+
+
+class UserProfileUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    full_name: Optional[str] = Field(default=None, max_length=120)
+    avatar_url: Optional[str] = Field(default=None, max_length=500)
+    bio: Optional[str] = Field(default=None, max_length=1000)
+    preferred_language: Optional[str] = Field(default=None, max_length=20)
+    preferred_model: Optional[str] = Field(default=None, max_length=150)
+    response_style: Optional[Literal["concise", "balanced", "detailed", "technical"]] = None
 
 
 class UserResponse(BaseModel):
     id: str
     email: str
     name: str
+    avatar_url: Optional[str] = None
+    auth_provider: str = "local"
+    email_verified: bool = False
+    role: str = "user"
+    last_login_at: Optional[datetime] = None
     created_at: datetime
+    profile: Optional[UserProfileResponse] = None
 
     model_config = {"from_attributes": True}
 
@@ -29,7 +80,34 @@ class UserResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    session_id: Optional[str] = None
+    expires_at: Optional[datetime] = None
     user: UserResponse
+
+
+class SessionResponse(BaseModel):
+    id: str
+    user_agent: str
+    ip_address: str
+    remember_me: bool
+    is_revoked: bool
+    expires_at: datetime
+    last_active_at: datetime
+    created_at: datetime
+    is_current: bool = False
+
+    model_config = {"from_attributes": True}
+
+
+class AuthProvidersResponse(BaseModel):
+    google_enabled: bool
+    google_client_id: Optional[str] = None
+    email_verification_enabled: bool = True
+
+
+class ActionMessageResponse(BaseModel):
+    message: str
+    detail: Optional[str] = None
 
 
 # --- Conversations & Messages ---
@@ -196,7 +274,10 @@ class AttachmentResponse(BaseModel):
 class UserSettingsUpdate(BaseModel):
     default_model: Optional[str] = Field(default=None, max_length=150)
     theme: Optional[Literal["dark", "light"]] = None
+    preferred_language: Optional[str] = Field(default=None, max_length=20)
+    response_preferences: Optional[str] = Field(default=None, max_length=2000)
     system_instructions: Optional[str] = Field(default=None, max_length=10000)
+    remember_model: Optional[bool] = None
     temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
     max_tokens: Optional[int] = Field(default=None, ge=64, le=16384)
 
@@ -204,7 +285,10 @@ class UserSettingsUpdate(BaseModel):
 class UserSettingsResponse(BaseModel):
     default_model: str
     theme: str
+    preferred_language: str = "en"
+    response_preferences: str = ""
     system_instructions: str
+    remember_model: bool = True
     temperature: float
     max_tokens: int
 
@@ -218,3 +302,33 @@ class UsageSummaryResponse(BaseModel):
     total_tokens: int
     per_model: List[Dict[str, Any]] = []
     recent_logs: List[Dict[str, Any]] = []
+
+
+# --- Dashboard ---
+class DashboardMediaItem(BaseModel):
+    id: str
+    title: str
+    subtitle: str = ""
+    media_type: str
+    created_at: datetime
+
+
+class DashboardStats(BaseModel):
+    total_conversations: int
+    total_messages: int
+    total_files: int
+    total_images: int
+    total_videos: int
+    total_audio: int
+    total_tokens: int
+
+
+class DashboardResponse(BaseModel):
+    user: UserResponse
+    stats: DashboardStats
+    recent_conversations: List[ConversationSummary] = []
+    recent_images: List[DashboardMediaItem] = []
+    recent_videos: List[DashboardMediaItem] = []
+    recent_audio: List[DashboardMediaItem] = []
+    recent_documents: List[DashboardMediaItem] = []
+    capabilities: Dict[str, bool] = {}

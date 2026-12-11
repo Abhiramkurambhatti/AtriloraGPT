@@ -1,4 +1,13 @@
-export type WorkspaceMode = 'chat' | 'workspace' | 'problem_solving';
+export type WorkspaceMode =
+  | 'dashboard'
+  | 'chat'
+  | 'workspace'
+  | 'problem_solving'
+  | 'image_studio'
+  | 'video_studio'
+  | 'audio_studio'
+  | 'documents'
+  | 'saved_media';
 
 export type ChatMode =
   | 'auto'
@@ -9,11 +18,44 @@ export type ChatMode =
   | 'reasoning'
   | 'code_review';
 
+export interface UserProfile {
+  full_name: string;
+  avatar_url?: string | null;
+  bio: string;
+  preferred_language: string;
+  preferred_model: string;
+  response_style: 'concise' | 'balanced' | 'detailed' | 'technical' | string;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  avatar_url?: string | null;
+  auth_provider: string;
+  email_verified: boolean;
+  role: string;
+  last_login_at?: string | null;
   created_at: string;
+  profile?: UserProfile | null;
+}
+
+export interface UserSession {
+  id: string;
+  user_agent: string;
+  ip_address: string;
+  remember_me: boolean;
+  is_revoked: boolean;
+  expires_at: string;
+  last_active_at: string;
+  created_at: string;
+  is_current: boolean;
+}
+
+export interface AuthProviders {
+  google_enabled: boolean;
+  google_client_id?: string | null;
+  email_verification_enabled: boolean;
 }
 
 export interface AIModelInfo {
@@ -65,7 +107,10 @@ export interface Attachment {
 export interface UserSettings {
   default_model: string;
   theme: 'dark' | 'light';
+  preferred_language: string;
+  response_preferences: string;
   system_instructions: string;
+  remember_model: boolean;
   temperature: number;
   max_tokens: number;
 }
@@ -91,6 +136,33 @@ export interface UsageSummary {
     total_tokens: number;
     created_at: string;
   }>;
+}
+
+export interface DashboardMediaItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  media_type: string;
+  created_at: string;
+}
+
+export interface DashboardData {
+  user: User;
+  stats: {
+    total_conversations: number;
+    total_messages: number;
+    total_files: number;
+    total_images: number;
+    total_videos: number;
+    total_audio: number;
+    total_tokens: number;
+  };
+  recent_conversations: ConversationSummary[];
+  recent_images: DashboardMediaItem[];
+  recent_videos: DashboardMediaItem[];
+  recent_audio: DashboardMediaItem[];
+  recent_documents: DashboardMediaItem[];
+  capabilities: Record<string, boolean>;
 }
 
 export type CodeAction =

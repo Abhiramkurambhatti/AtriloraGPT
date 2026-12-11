@@ -5,7 +5,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, chat, code, conversations, files, models, settings as settings_routes
+from app.api.routes import (
+    auth,
+    chat,
+    code,
+    conversations,
+    dashboard,
+    files,
+    media_files,
+    models,
+    settings as settings_routes,
+    studios,
+)
 from app.core.config import get_settings
 from app.core.logging import logger
 from app.db.base import Base
@@ -42,11 +53,14 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(dashboard.router)
 app.include_router(chat.router)
 app.include_router(conversations.router)
 app.include_router(models.router)
 app.include_router(code.router)
 app.include_router(files.router)
+app.include_router(media_files.router)
+app.include_router(studios.router)
 app.include_router(settings_routes.router)
 
 

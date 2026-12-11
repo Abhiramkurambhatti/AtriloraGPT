@@ -33,7 +33,16 @@ def update_settings_route(
     current_user: User = Depends(get_current_user),
 ) -> UserSettingsResponse:
     prefs = get_user_preferences(db, current_user)
-    for field in ("default_model", "theme", "system_instructions", "temperature", "max_tokens"):
+    for field in (
+        "default_model",
+        "theme",
+        "preferred_language",
+        "response_preferences",
+        "system_instructions",
+        "remember_model",
+        "temperature",
+        "max_tokens",
+    ):
         val = getattr(payload, field)
         if val is not None:
             setattr(prefs, field, val)

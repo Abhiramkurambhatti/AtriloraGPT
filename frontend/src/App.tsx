@@ -11,12 +11,19 @@ import type {
   AIModelInfo,
   ChatMode,
   ConversationSummary,
+  DashboardData,
   Message,
   User,
   UserSettings,
   WorkspaceMode,
 } from './types';
-import { api } from './services/api';
+import { api, setToken } from './services/api';
+import { AuthView } from './components/AuthView';
+import { DashboardView } from './components/DashboardView';
+import { DocumentsView } from './components/DocumentsView';
+import { ImageStudioView } from './components/ImageStudioView';
+import { VideoAudioStudioView } from './components/VideoAudioStudioView';
+import { SavedMediaView } from './components/SavedMediaView';
 import { Sidebar } from './components/Sidebar';
 import { ChatView } from './components/ChatView';
 import { DeveloperWorkspace } from './components/DeveloperWorkspace';
@@ -36,16 +43,21 @@ const DEFAULT_EDITOR_CODE = `def two_sum(nums: list[int], target: int) -> list[i
 
 export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mode, setMode] = useState<WorkspaceMode>('chat');
+  const [mode, setMode] = useState<WorkspaceMode>('dashboard');
   const [chatMode, setChatMode] = useState<ChatMode>('auto');
   const [autoRoute, setAutoRoute] = useState<boolean>(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
+  const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [settings, setSettings] = useState<UserSettings>({
     default_model: 'openrouter/free',
     theme: 'dark',
+    preferred_language: 'en',
+    response_preferences: '',
     system_instructions: '',
+    remember_model: true,
     temperature: 0.4,
     max_tokens: 4096,
   });
@@ -103,32 +115,44 @@ export function App() {
     }
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [me, userSettings, modelList] = await Promise.all([
-          api.getMe(),
-          api.getSettings(),
-          api.listModels(),
-        ]);
-        setUser(me);
-        setSettings(userSettings);
-        setTheme(userSettings.theme === 'light' ? 'light' : 'dark');
-        setSelectedModel(userSettings.default_model || 'openrouter/free');
-        if (modelList.length > 0) setModels(modelList);
-      } catch (err: any) {
-        notifyError(err?.message || 'Failed to connect to AtriloraGPT backend.');
-      }
+  const loadWorkspaceData = useCallback(async () => {
+    try {
+      const [me, userSettings, modelList, dashData] = await Promise.all([
+        api.getMe(),
+        api.getSettings(),
+        api.listModels(),
+        api.getDashboard(),
+      ]);
+      setUser(me);
+      setSettings(userSettings);
+      setTheme(userSettings.theme === 'light' ? 'light' : 'dark');
+      setSelectedModel(userSettings.default_model || 'openrouter/free');
+      setDashboard(dashData);
+      if (modelList.length > 0) setModels(modelList);
       await loadConversations();
-    })();
-  }, [loadConversations, notifyError]);
+      return true;
+    } catch {
+      setToken(null);
+      setUser(null);
+      return false;
+    }
+  }, [loadConversations]);
 
   useEffect(() => {
+    (async () => {
+      setAuthLoading(true);
+      await loadWorkspaceData();
+      setAuthLoading(false);
+    })();
+  }, [loadWorkspaceData]);
+
+  useEffect(() => {
+    if (!user) return;
     const timer = setTimeout(() => {
       loadConversations(searchQuery);
     }, 200);
     return () => clearTimeout(timer);
-  }, [searchQuery, loadConversations]);
+  }, [searchQuery, loadConversations, user]);
 
   const handleSelectConversation = async (id: string) => {
     try {
@@ -299,6 +323,26 @@ export function App() {
 
   const activeConv = conversations.find((c) => c.id === activeConversationId);
 
+  if (authLoading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-ivory dark:bg-obsidian text-neutral-500 text-sm">
+        Loading AtriloraGPT 2.0...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthView
+        onAuthSuccess={async (u) => {
+          setUser(u);
+          setMode('dashboard');
+          await loadWorkspaceData();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-ivory dark:bg-obsidian text-neutral-900 dark:text-ivory">
       <Sidebar
@@ -332,6 +376,20 @@ export function App() {
         onOpenSettings={(tab = 'general') => {
           setSettingsTab(tab);
           setSettingsModalOpen(true);
+        }}
+        onLogout={async () => {
+          try {
+            await api.logout();
+          } catch {
+            // ignore
+          }
+          setToken(null);
+          setUser(null);
+          setDashboard(null);
+          setConversations([]);
+          setMessages([]);
+          setActiveConversationId(null);
+          setSettingsModalOpen(false);
         }}
       />
 
@@ -408,6 +466,28 @@ export function App() {
 
         {/* Active View */}
         <main className="flex-1 min-h-0 overflow-hidden">
+          {mode === 'dashboard' && user && (
+            <DashboardView
+              user={user}
+              dashboard={dashboard}
+              models={models}
+              selectedModel={selectedModel}
+              onSelectModel={setSelectedModel}
+              onNavigateMode={setMode}
+              onSelectConversation={handleSelectConversation}
+              onSubmitUniversalPrompt={(promptText, target) => {
+                if (target === 'chat') {
+                  setActiveConversationId(null);
+                  setMessages([]);
+                  setMode('chat');
+                  handleSendMessage(promptText, []);
+                } else {
+                  setMode(target);
+                }
+              }}
+            />
+          )}
+
           {mode === 'chat' && (
             <ChatView
               messages={messages}
@@ -446,6 +526,22 @@ export function App() {
               onNotifyError={notifyError}
             />
           )}
+
+          {mode === 'image_studio' && <ImageStudioView onNotifyError={notifyError} />}
+
+          {mode === 'video_studio' && (
+            <VideoAudioStudioView studio="video" onNotifyError={notifyError} />
+          )}
+
+          {mode === 'audio_studio' && (
+            <VideoAudioStudioView studio="audio" onNotifyError={notifyError} />
+          )}
+
+          {mode === 'documents' && (
+            <DocumentsView selectedModel={selectedModel} onNotifyError={notifyError} />
+          )}
+
+          {mode === 'saved_media' && <SavedMediaView onNotifyError={notifyError} />}
         </main>
       </div>
 
@@ -461,9 +557,21 @@ export function App() {
         user={user}
         onAuthSuccess={async (u) => {
           setUser(u);
-          setActiveConversationId(null);
+          await loadWorkspaceData();
+        }}
+        onLogout={async () => {
+          try {
+            await api.logout();
+          } catch {
+            // ignore
+          }
+          setToken(null);
+          setUser(null);
+          setDashboard(null);
+          setConversations([]);
           setMessages([]);
-          await loadConversations();
+          setActiveConversationId(null);
+          setSettingsModalOpen(false);
         }}
         onNotifyError={notifyError}
       />

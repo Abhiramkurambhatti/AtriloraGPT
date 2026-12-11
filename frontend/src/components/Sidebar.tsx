@@ -5,7 +5,14 @@ import {
   ChevronDown,
   Code2,
   Download,
+  FileText,
+  Film,
+  FolderHeart,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
   MessageSquare,
+  Mic,
   Pencil,
   Pin,
   PinOff,
@@ -40,6 +47,7 @@ interface SidebarProps {
   onSelectModel: (modelId: string) => void;
   user: User | null;
   onOpenSettings: (tab?: 'general' | 'usage' | 'account') => void;
+  onLogout: () => void;
 }
 
 function groupByDate(items: ConversationSummary[]) {
@@ -83,6 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectModel,
   user,
   onOpenSettings,
+  onLogout,
 }) => {
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [modelSearch, setModelSearch] = useState('');
@@ -238,67 +247,71 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* New Chat + Mode Switcher */}
+        {/* New Chat + 2.0 Navigation */}
         <div className="p-3 space-y-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              onModeChange('chat');
-              onNewChat();
-              onCloseMobile();
-            }}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-neutral-900 dark:bg-ivory text-ivory dark:text-obsidian text-sm font-medium hover:opacity-90 transition-opacity"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Chat</span>
-          </button>
-
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-neutral-200/70 dark:bg-obsidian border border-neutral-200 dark:border-neutral-800">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onModeChange('dashboard');
+                onCloseMobile();
+              }}
+              title="Dashboard"
+              className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center transition-colors ${
+                mode === 'dashboard'
+                  ? 'bg-[#C8A878]/15 border-[#C8A878] text-[#B89660] dark:text-[#C8A878]'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-obsidian text-neutral-700 dark:text-neutral-300 hover:border-neutral-400'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={() => {
                 onModeChange('chat');
+                onNewChat();
                 onCloseMobile();
               }}
-              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                mode === 'chat'
-                  ? 'bg-white dark:bg-slatecard text-neutral-900 dark:text-ivory shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory'
-              }`}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-neutral-900 dark:bg-ivory text-ivory dark:text-obsidian text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Chat</span>
+              <Plus className="w-4 h-4" />
+              <span>New Chat</span>
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                onModeChange('workspace');
-                onCloseMobile();
-              }}
-              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                mode === 'workspace'
-                  ? 'bg-white dark:bg-slatecard text-neutral-900 dark:text-ivory shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory'
-              }`}
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              <span>Code</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onModeChange('problem_solving');
-                onCloseMobile();
-              }}
-              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                mode === 'problem_solving'
-                  ? 'bg-white dark:bg-slatecard text-neutral-900 dark:text-ivory shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory'
-              }`}
-            >
-              <BrainCircuit className="w-3.5 h-3.5" />
-              <span>DSA</span>
-            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-200/70 dark:bg-obsidian border border-neutral-200 dark:border-neutral-800">
+            {(
+              [
+                { id: 'chat', label: 'Chat', icon: MessageSquare },
+                { id: 'workspace', label: 'Coding', icon: Code2 },
+                { id: 'problem_solving', label: 'DSA', icon: BrainCircuit },
+                { id: 'image_studio', label: 'Images', icon: ImageIcon },
+                { id: 'video_studio', label: 'Video', icon: Film },
+                { id: 'audio_studio', label: 'Audio', icon: Mic },
+                { id: 'documents', label: 'Docs', icon: FileText },
+                { id: 'saved_media', label: 'Media', icon: FolderHeart },
+              ] as const
+            ).map((nav) => {
+              const Icon = nav.icon;
+              return (
+                <button
+                  key={nav.id}
+                  type="button"
+                  onClick={() => {
+                    onModeChange(nav.id);
+                    onCloseMobile();
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    mode === nav.id
+                      ? 'bg-white dark:bg-slatecard text-neutral-900 dark:text-ivory shadow-sm'
+                      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{nav.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search */}
@@ -400,22 +413,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          {/* Profile & Settings */}
-          <div className="flex items-center justify-between gap-2 pt-1">
+          {/* Profile, Settings & Sign Out */}
+          <div className="flex items-center justify-between gap-1 pt-1">
             <button
               type="button"
               onClick={() => onOpenSettings('account')}
               className="flex items-center gap-2 min-w-0 flex-1 px-2 py-1.5 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 transition-colors text-left"
             >
-              <div className="w-7 h-7 rounded-full bg-neutral-300 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-                <UserIcon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
-              </div>
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user.name}
+                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-neutral-300 dark:bg-neutral-800 flex items-center justify-center shrink-0">
+                  <UserIcon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="text-xs font-medium truncate text-neutral-900 dark:text-ivory">
-                  {user?.name || 'Atrilora Developer'}
+                  {user?.name || 'User'}
                 </div>
                 <div className="text-[10px] text-neutral-500 truncate">
-                  {user?.email || 'developer@atrilora.local'}
+                  {user?.email || ''}
                 </div>
               </div>
             </button>
@@ -426,6 +447,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-ivory hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60 transition-colors"
             >
               <Settings className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign Out"
+              className="p-2 rounded-lg text-neutral-500 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
