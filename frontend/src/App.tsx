@@ -216,7 +216,7 @@ export function App() {
           conversation_id: activeConversationId,
           message: text,
           model: autoRoute ? undefined : selectedModel,
-          mode: mode === 'chat' ? chatMode : mode,
+          mode: mode === 'chat' || mode === 'dashboard' ? chatMode : mode,
           auto_route: autoRoute,
           attachment_ids: attachmentIds,
         },
