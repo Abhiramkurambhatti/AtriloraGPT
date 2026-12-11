@@ -331,12 +331,18 @@ export const VideoAudioStudioView: React.FC<VideoAudioStudioViewProps> = ({
                       </div>
                     </div>
                     {v.has_file && (
-                      <a
-                        href={api.studioVideoFileUrl(v.id)}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api.downloadAuthenticatedFile(
+                            api.studioVideoFileUrl(v.id),
+                            `atrilora-video-${v.id}.${v.operation === 'extract_audio' ? 'mp3' : 'mp4'}`
+                          )
+                        }
                         className="inline-flex items-center gap-1 text-[#B89660] dark:text-[#C8A878] hover:underline"
                       >
                         <Download className="w-3.5 h-3.5" /> Download
-                      </a>
+                      </button>
                     )}
                   </div>
                 ))}
@@ -474,12 +480,18 @@ export const VideoAudioStudioView: React.FC<VideoAudioStudioViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="font-semibold uppercase text-[#C8A878]">{a.operation}</span>
                     {a.has_file && (
-                      <a
-                        href={api.studioAudioFileUrl(a.id)}
-                        className="inline-flex items-center gap-1 hover:underline"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api.downloadAuthenticatedFile(
+                            api.studioAudioFileUrl(a.id),
+                            `atrilora-audio-${a.id}.mp3`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[#B89660] dark:text-[#C8A878] hover:underline"
                       >
                         <Download className="w-3.5 h-3.5" /> Download
-                      </a>
+                      </button>
                     )}
                   </div>
                   {a.transcript && <p className="text-neutral-700 dark:text-neutral-300">{a.transcript}</p>}

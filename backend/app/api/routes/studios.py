@@ -29,6 +29,7 @@ from app.services.image_service import (
     edit_image_for_user,
     generate_image_for_user,
     is_image_provider_configured,
+    transform_image_for_user,
 )
 from app.services.storage_service import resolve_storage_path
 from app.services.video_service import (
@@ -54,6 +55,13 @@ class ImageEditRequest(BaseModel):
     instruction: str = Field(..., min_length=2, max_length=4000)
     operation: str = Field(default="edit", max_length=60)
     size: str = Field(default="1024x1024")
+
+
+class ImageTransformRequest(BaseModel):
+    source_file_id: str
+    operation: str = Field(..., pattern="^(enhance|grayscale|rotate_90|flip_horizontal|crop_square|resize)$")
+    width: Optional[int] = Field(default=None, ge=16, le=4096)
+    height: Optional[int] = Field(default=None, ge=16, le=4096)
 
 
 class VideoProcessRequest(BaseModel):
@@ -148,6 +156,32 @@ async def studio_image_edit(
         "operation": rec.operation,
         "model": rec.model,
         "source_file_id": rec.source_file_id,
+        "created_at": rec.created_at.isoformat(),
+    }
+
+
+@router.post("/image/transform", dependencies=[Depends(enforce_rate_limit)])
+def studio_image_transform(
+    payload: ImageTransformRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    rec = transform_image_for_user(
+        db,
+        current_user.id,
+        source_file_id=payload.source_file_id,
+        operation=payload.operation,
+        width=payload.width,
+        height=payload.height,
+    )
+    return {
+        "id": rec.id,
+        "prompt": rec.prompt,
+        "operation": rec.operation,
+        "model": rec.model,
+        "source_file_id": rec.source_file_id,
+        "width": rec.width,
+        "height": rec.height,
         "created_at": rec.created_at.isoformat(),
     }
 

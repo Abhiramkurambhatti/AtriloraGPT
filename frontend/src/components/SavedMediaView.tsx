@@ -95,12 +95,18 @@ export const SavedMediaView: React.FC<SavedMediaViewProps> = ({ onNotifyError })
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
-                  <a
-                    href={api.mediaFileDownloadUrl(f.id)}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      api.downloadAuthenticatedFile(
+                        api.mediaFileDownloadUrl(f.id),
+                        f.original_filename
+                      )
+                    }
                     className="inline-flex items-center gap-1 text-[#B89660] dark:text-[#C8A878] hover:underline"
                   >
                     <Download className="w-3.5 h-3.5" /> Download
-                  </a>
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(f.id)}

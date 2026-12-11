@@ -375,6 +375,44 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  transformImage: (payload: {
+    source_file_id: string;
+    operation: 'enhance' | 'grayscale' | 'rotate_90' | 'flip_horizontal' | 'crop_square' | 'resize';
+    width?: number;
+    height?: number;
+  }) =>
+    request<{
+      id: string;
+      prompt: string;
+      operation: string;
+      model: string;
+      source_file_id?: string;
+      created_at: string;
+    }>('/api/studio/image/transform', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  fetchAuthenticatedBlobUrl: async (url: string): Promise<string> => {
+    const token = getToken();
+    const res = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to load media (${res.status})`);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+  downloadAuthenticatedFile: async (url: string, filename: string): Promise<void> => {
+    const blobUrl = await api.fetchAuthenticatedBlobUrl(url);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  },
   listImageHistory: () =>
     request<
       Array<{
